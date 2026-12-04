@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.contrib.auth import get_user_model
+User = get_user_model()
 
 from meethub.comments.models import Comment
 from meethub.comments.forms import CommentForm
@@ -390,6 +392,38 @@ class EventUpdateViewTest(TestCase):
         self.assertEqual(new_response.status_code, 200)
         self.assertEqual(Event.objects.last().details, 'This party is gonna be banging again')
 
+    def test_non_creator_cannot_update_event(self):
+        other_user = User.objects.create_user(email='tobi@gmail.com', password='56789')
+        self.client.login(email='tobi@gmail.com', password='56789')
+        response = self.client.get(reverse('events:event-update', kwargs={'pk': self.event.pk}))
+        self.assertEqual(response.status_code, 403)
+
+    def test_unauthenticated_user_redirected_to_login_on_update(self):
+        """A logged-out user visiting the edit URL is redirected to login."""
+        response = self.client.get(reverse('events:event-update', kwargs={'pk': self.event.pk}))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response.url)  
+
+    def test_creator_remains_unchanged_after_update(self):
+        """After creator edits an event, creator field still points to original creator."""
+        self.client.login(email='iyanu@gmail.com', password='12345')
+        original_creator = self.event.creator
+
+        self.client.post(
+            reverse('events:event-update', kwargs={'pk': self.event.pk}),
+            data={
+                'name': 'Updated Event Name',
+                'details': 'Updated details description',
+                'venue': 'Mapo Hall',
+                'date': '2018-05-18',
+                'time': '12:25:00',
+                'category': self.category.pk,
+            }
+        )
+
+        self.event.refresh_form_db()
+        self.assertEqual(self.event.creator, original_creator)
+
 
 class EventDeleteViewTest(TestCase):
 
@@ -458,6 +492,17 @@ class EventDeleteViewTest(TestCase):
         response = self.client.post(reverse('events:event-delete', kwargs={'pk': self.event.pk}))
         # self.assertEqual(response.status_code, 200)
         self.assertRedirects(response, reverse('events:event-list'))
+
+    def test_non_creator_cannot_delete_event(self):
+        other_user = User.objects.create_user(email='tobi@gmail.com', password='56789')
+        self.client.login(email='tobi@gmail.com', password='56789')
+        response = self.client.get(reverse('events:event-delete', kwargs={'pk': self.event.pk}))
+        self.assertEqual(response.status_code, 403)
+
+    def test_unauthenticated_user_redirected_to_login_on_delete(self):
+        response = self.client.get(reverse('events:event-delete', kwargs={'pk': self.event.pk}))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response.url)
 
 
 class AttendEventTestView(TestCase):
