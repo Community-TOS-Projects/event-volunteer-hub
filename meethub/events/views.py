@@ -6,13 +6,14 @@ from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.views import View
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 
 from meethub.actions.utils import create_action
 from meethub.comments.models import Comment
 from meethub.comments.forms import CommentForm
 
 from meethub.events.models import Event
-from meethub.events.forms import EventForm
+from meethub.events.forms import EventFilterForm, EventForm
 
 
 # Create your views here.
@@ -25,10 +26,36 @@ class EventList(LoginRequiredMixin, generic.ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        if self.request.user.is_superuser:
-            return Event.objects.all()
-        else:
-            return Event.objects.all()
+        queryset = Event.objects.all()
+        self.filter_form = EventFilterForm(self.request.GET or None)
+        if self.filter_form.is_valid():
+            search = self.filter_form.cleaned_data['search']
+            category = self.filter_form.cleaned_data['category']
+            date = self.filter_form.cleaned_data['date']
+            venue = self.filter_form.cleaned_data['venue']
+
+            if search:
+                queryset = queryset.filter(
+                    Q(name__icontains=search)
+                    | Q(details__icontains=search)
+                    | Q(venue__icontains=search)
+                    | Q(category__name__icontains=search)
+                )
+            if category:
+                queryset = queryset.filter(category=category)
+            if date:
+                queryset = queryset.filter(date=date)
+            if venue:
+                queryset = queryset.filter(venue__icontains=venue)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['filter_form'] = self.filter_form
+        query_params = self.request.GET.copy()
+        query_params.pop('page', None)
+        context['pagination_querystring'] = query_params.urlencode()
+        return context
 
 
 class EventDisplay(generic.DetailView):
