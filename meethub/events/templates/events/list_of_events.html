@@ -31,6 +31,43 @@
         </div>
     </div>
 
+    <div class="row mb-4">
+        <div class="col-12">
+            <form method="get" class="card">
+                <div class="card-body">
+                    <div class="form-row align-items-end">
+                        <div class="form-group col-md-4">
+                            <label for="{{ filter_form.search.id_for_label }}">Search events</label>
+                            {{ filter_form.search }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="{{ filter_form.category.id_for_label }}">Category</label>
+                            {{ filter_form.category }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="{{ filter_form.date.id_for_label }}">Date</label>
+                            {{ filter_form.date }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="{{ filter_form.venue.id_for_label }}">Venue</label>
+                            {{ filter_form.venue }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <button type="submit" class="btn btn-primary btn-block">Apply filters</button>
+                        </div>
+                    </div>
+                    {% if filter_form.errors %}
+                    <div class="text-danger" role="alert">
+                        Please correct the invalid filter values.
+                        {{ filter_form.errors }}
+                    </div>
+                    {% endif %}
+                    <a href="{% url 'events:event-list' %}">Clear filters</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Events Section -->
     <div class="row mb-4" id="events">
         <div class="col-12">
@@ -150,34 +187,34 @@
     </div>
 
     <!-- Pagination (if needed) -->
-    {% if events.has_other_pages %}
+    {% if is_paginated %}
     <div class="row mt-5">
         <div class="col-12">
             <nav aria-label="Events pagination">
                 <ul class="pagination justify-content-center">
-                    {% if events.has_previous %}
+                    {% if page_obj.has_previous %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ events.previous_page_number }}">
+                            <a class="page-link" href="?{% if pagination_querystring %}{{ pagination_querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
                                 <i class="fas fa-chevron-left"></i>
                             </a>
                         </li>
                     {% endif %}
                     
-                    {% for num in events.paginator.page_range %}
-                        {% if events.number == num %}
+                    {% for num in paginator.page_range %}
+                        {% if page_obj.number == num %}
                             <li class="page-item active">
                                 <span class="page-link">{{ num }}</span>
                             </li>
                         {% else %}
                             <li class="page-item">
-                                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                <a class="page-link" href="?{% if pagination_querystring %}{{ pagination_querystring }}&amp;{% endif %}page={{ num }}">{{ num }}</a>
                             </li>
                         {% endif %}
                     {% endfor %}
                     
-                    {% if events.has_next %}
+                    {% if page_obj.has_next %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ events.next_page_number }}">
+                            <a class="page-link" href="?{% if pagination_querystring %}{{ pagination_querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
                                 <i class="fas fa-chevron-right"></i>
                             </a>
                         </li>

@@ -3,6 +3,40 @@ from django import forms
 from meethub.events.models import Event, Category
 
 
+class EventFilterForm(forms.Form):
+    search = forms.CharField(
+        required=False,
+        label='Search',
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Search events',
+        }),
+    )
+    category = forms.ModelChoiceField(
+        queryset=Category.objects.order_by('name'),
+        required=False,
+        empty_label='All categories',
+        widget=forms.Select(attrs={'class': 'form-control'}),
+    )
+    date = forms.DateField(
+        required=False,
+        label='Date',
+        input_formats=['%Y-%m-%d'],
+        widget=forms.DateInput(
+            attrs={'class': 'form-control', 'type': 'date'},
+            format='%Y-%m-%d',
+        ),
+    )
+    venue = forms.CharField(
+        required=False,
+        label='Venue',
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Filter by venue',
+        }),
+    )
+
+
 class EventForm(forms.ModelForm):
     category = forms.ModelChoiceField(
         queryset=Category.objects.all(),
