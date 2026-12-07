@@ -34,6 +34,7 @@ class EventListViewTest(TestCase):
                 end_time='13:25:00',
                 category=category,
                 creator=user,
+                capacity=100,
             )
 
     def test_view_url_exists_at_desired_location(self):
@@ -101,6 +102,7 @@ class EventDetailViewTest(TestCase):
             end_time='13:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
 
     def test_detail_of_event(self):
@@ -207,6 +209,7 @@ class EventCreateViewTest(TestCase):
             end_time='13:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
 
     def test_create_event_url_exists_at_desired_location(self):
@@ -247,12 +250,41 @@ class EventCreateViewTest(TestCase):
             end_time='13:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
         response = self.client.get(event.get_absolute_url())
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'party is gonna')
 
     def test_valid_create_event_form_on_can_post_event(self):
+        self.client.login(username='iyanu@gmail.com', password='12345')
+        initial_event_count = Event.objects.count()
+        response = self.client.post(
+            reverse('events:event-create'),
+            data={
+                'name': 'Party Outside',
+                'details': 'This party is gonna be banging again',
+                'venue': 'Mapo Hall',
+                'date': '2018-05-18',
+                'start_time': '12:25:00',
+                'end_time': '13:25:00',
+                'category': self.category.pk,
+                'capacity': 100,
+            },
+        )
+        self.assertRedirects(response, reverse('events:event-detail', kwargs={'pk': Event.objects.latest('pk').pk}))
+        self.assertEqual(Event.objects.count(), initial_event_count + 1)
+        created_event = Event.objects.latest('pk')
+        self.assertEqual(created_event.details, 'This party is gonna be banging again')
+        self.assertEqual(created_event.capacity, 100)
+
+    def test_create_event_page_displays_required_capacity_field(self):
+        self.client.login(username='iyanu@gmail.com', password='12345')
+        response = self.client.get(reverse('events:event-create'))
+
+        self.assertContains(response, 'name="capacity"')
+
+    def test_create_event_without_capacity_shows_validation_error(self):
         self.client.login(username='iyanu@gmail.com', password='12345')
         response = self.client.post(
             reverse('events:event-create'),
@@ -266,9 +298,10 @@ class EventCreateViewTest(TestCase):
                 'category': self.category.pk,
             },
         )
-        new_response = self.client.get(self.event.get_absolute_url())
-        self.assertEqual(new_response.status_code, 200)
-        self.assertEqual(Event.objects.last().details, 'This party is gonna be banging again')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Please correct the errors below.')
+        self.assertContains(response, 'Capacity')
 
 
 class EventUpdateViewTest(TestCase):
@@ -298,6 +331,7 @@ class EventUpdateViewTest(TestCase):
             end_time='13:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
 
     def test_update_event_url_exists_at_desired_location(self):
@@ -310,6 +344,7 @@ class EventUpdateViewTest(TestCase):
             end_time='11:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
         self.client.login(username='iyanu@gmail.com', password='12345')
         response = self.client.get(reverse('events:event-update', kwargs={'pk': self.event.pk}))
@@ -383,6 +418,7 @@ class EventDeleteViewTest(TestCase):
             end_time='13:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
 
     def test_delete_event_url_exists_at_desired_location(self):
@@ -395,6 +431,7 @@ class EventDeleteViewTest(TestCase):
             end_time='11:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
         self.client.login(username='iyanu@gmail.com', password='12345')
         response = self.client.get(reverse('events:event-delete', kwargs={'pk': self.event.pk}))
@@ -450,6 +487,7 @@ class AttendEventTestView(TestCase):
             end_time='13:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
 
     def test_attend_event_url_exists_at_desired_location(self):
@@ -462,6 +500,7 @@ class AttendEventTestView(TestCase):
             end_time='11:25:00',
             category=self.category,
             creator=self.user,
+            capacity=100,
         )
         self.client.login(username='iyanu@gmail.com', password='12345')
         response = self.client.post(reverse('events:attend_event', kwargs={'event_id': self.event.id}))

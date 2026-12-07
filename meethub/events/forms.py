@@ -58,9 +58,7 @@ class EventForm(forms.ModelForm):
         
     class Meta:
         model = Event
-        fields = ('category', 'name', 'details', 'venue', 'start_time', 'end_time', 'date')
-        help_texts = {
-            'details': f'Maximum {DETAILS_MAX_LENGTH} characters.'}
+        fields = ('category', 'name', 'details', 'venue', 'start_time', 'end_time', 'date', 'capacity')
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'venue': forms.TextInput(attrs={'class': 'form-control'}),
