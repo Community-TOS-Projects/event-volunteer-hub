@@ -34,6 +34,20 @@
                 <div class="card-body p-4">
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
+
+                        {% if form.errors %}
+                        <div class="alert alert-danger" role="alert">
+                            <strong>Please correct the errors below.</strong>
+                            {{ form.non_field_errors }}
+                            <ul class="mb-0">
+                                {% for field in form %}
+                                    {% for error in field.errors %}
+                                    <li>{{ field.label }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
                         
                         <!-- Progress Steps -->
                         <div class="mb-4">
@@ -71,7 +85,7 @@
                                 <div class="col-md-6 mb-3">
                                     <label for="datetimepicker1" class="form-label">Date</label>
                                     <div class="input-group date" id="datetimepicker1" data-target-input="nearest">
-                                        <input type="text" name="{{ form.date.name }}" class="form-control datetimepicker-input" data-target="#datetimepicker1" />
+                                        <input type="text" name="{{ form.date.name }}" value="{{ form.date.value|default_if_none:'' }}" class="form-control datetimepicker-input" data-target="#datetimepicker1" />
                                         <div class="input-group-append" data-target="#datetimepicker1" data-toggle="datetimepicker">
                                             <div class="input-group-text"><i class="fa fa-calendar"></i></div>
                                         </div>
@@ -80,7 +94,7 @@
                                 <div class="col-md-6 mb-3">
                                     <label for="datetimepicker2" class="form-label">Start time</label>
                                     <div class="input-group date" id="datetimepicker2" data-target-input="nearest">
-                                        <input type="text" name="{{ form.start_time.name }}" class="form-control datetimepicker-input" data-target="#datetimepicker2" />
+                                        <input type="text" name="{{ form.start_time.name }}" value="{{ form.start_time.value|default_if_none:'' }}" class="form-control datetimepicker-input" data-target="#datetimepicker2" />
                                         <div class="input-group-append" data-target="#datetimepicker2" data-toggle="datetimepicker">
                                             <div class="input-group-text"><i class="fa fa-clock"></i></div>
                                         </div>
@@ -89,7 +103,7 @@
                                 <div class="col-md-6 mb-3">
                                     <label for="datetimepicker3" class="form-label">End time</label>
                                     <div class="input-group date" id="datetimepicker3" data-target-input="nearest">
-                                        <input type="text" name="{{ form.end_time.name }}" class="form-control datetimepicker-input" data-target="#datetimepicker3" />
+                                        <input type="text" name="{{ form.end_time.name }}" value="{{ form.end_time.value|default_if_none:'' }}" class="form-control datetimepicker-input" data-target="#datetimepicker3" />
                                         <div class="input-group-append" data-target="#datetimepicker3" data-toggle="datetimepicker">
                                             <div class="input-group-text"><i class="fa fa-clock"></i></div>
                                         </div>
@@ -97,6 +111,9 @@
                                 </div>
                                 <div class="col-12 mb-3">
                                     {{ form.venue|as_crispy_field }}
+                                </div>
+                                <div class="col-12 mb-3">
+                                    {{ form.capacity|as_crispy_field }}
                                 </div>
                             </div>
                         </div>

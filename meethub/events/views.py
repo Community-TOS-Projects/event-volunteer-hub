@@ -104,18 +104,22 @@ class EventUpdate(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, 
         event = self.get_object()
         return event.creator == self.request.user
 
-class EventDelete(LoginRequiredMixin, generic.DeleteView):
+class EventDelete(LoginRequiredMixin, UserPassesTestMixin, generic.DeleteView):
     model = Event
     template_name = 'events/delete.html'
     success_url = reverse_lazy('events:event-list')
     context_object_name = 'event'
+
+    def test_func(self):
+        event = self.get_object()
+        return event.creator == self.request.user
 
     def form_valid(self, form):
         event_name = self.object.name
         response = super().form_valid(form)
         messages.success(self.request, f'{event_name} was deleted successfully')
         return response
- 
+
 
 @login_required()
 def attend_event(request, event_id):
