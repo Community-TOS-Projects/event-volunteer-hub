@@ -116,8 +116,6 @@ class EventDelete(LoginRequiredMixin, generic.DeleteView):
         messages.success(self.request, f'{event_name} was deleted successfully')
         return response
  
-class NotificationList(LoginRequiredMixin, ListView):
-    
 
 @login_required()
 def attend_event(request, event_id):
