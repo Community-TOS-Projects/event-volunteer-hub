@@ -1,6 +1,6 @@
 {% extends 'registration/base1.html' %}
 
-{% block title %}Event Volunteer Hub - Connect, Meet, Grow{% endblock %}
+{% block title %}Event Volunteer Hub - Volunteer in Your Community{% endblock %}
 
 {% block content %}
 <style>
@@ -206,84 +206,52 @@
 <!-- Hero Section -->
 <section class="hero-section">
     <h1 class="hero-title">
-        <i class="fas fa-users me-3"></i>
-        Connect. Meet. Grow.
+        <i class="fas fa-hands-helping me-3"></i>
+        Volunteer. Serve. Make a Difference.
     </h1>
     <p class="hero-subtitle">
-        Discover amazing events, meet like-minded people, and build meaningful connections in your community. Join thousands of members already growing their networks through Event Volunteer Hub.
+        Event Volunteer Hub connects volunteers with community-service opportunities and helps charitable and nonprofit organizations coordinate the people who make their events happen.
     </p>
     <div class="mt-4">
         <a href="{% url 'accounts:signup' %}" class="btn btn-hero">
-            <i class="fas fa-rocket me-2"></i>
-            Get Started Free
+            <i class="fas fa-user-plus me-2"></i>
+            Get Started
         </a>
         <a href="#features" class="btn btn-hero-secondary">
-            <i class="fas fa-play me-2"></i>
+            <i class="fas fa-info-circle me-2"></i>
             Learn More
         </a>
     </div>
 </section>
 
-{% comment %}
-<!-- Stats Section -->
-<section class="stats-section">
-    <div class="row">
-        <div class="col-md-3 col-6">
-            <div class="stat-item">
-                <span class="stat-number">50K+</span>
-                <span class="stat-label">Active Members</span>
-            </div>
-        </div>
-        <div class="col-md-3 col-6">
-            <div class="stat-item">
-                <span class="stat-number">10K+</span>
-                <span class="stat-label">Events Hosted</span>
-            </div>
-        </div>
-        <div class="col-md-3 col-6">
-            <div class="stat-item">
-                <span class="stat-number">500+</span>
-                <span class="stat-label">Active Groups</span>
-            </div>
-        </div>
-        <div class="col-md-3 col-6">
-            <div class="stat-item">
-                <span class="stat-number">50+</span>
-                <span class="stat-label">Cities</span>
-            </div>
-        </div>
-    </div>
-</section>
-{% endcomment %}
-
 <!-- Features Section -->
 <section id="features" class="mb-5">
-    <h2 class="section-title">Why Choose Event Volunteer Hub?</h2>
+    <h2 class="section-title">What Event Volunteer Hub Does</h2>
     <div class="row g-4">
         <div class="col-lg-4">
             <div class="feature-card">
                 <i class="fas fa-search-location feature-icon"></i>
-                <h3 class="h4 mb-3">Discover Local Events</h3>
+                <h3 class="h4 mb-3">Find Volunteer Opportunities</h3>
                 <p class="text-muted">
-                    Find exciting meetups, workshops, and social events happening right in your neighborhood. From tech talks to hiking groups, there's something for everyone.
+                    Browse upcoming community-service events near you, read what each one involves, and sign up for the ones that fit your schedule.
                 </p>
             </div>
         </div>
         <div class="col-lg-4">
             <div class="feature-card">
-                <i class="fas fa-users-cog feature-icon"></i>
-                <h3 class="h4 mb-3">Build Your Network</h3>
+                <i class="fas fa-hands-helping feature-icon"></i>
+                <h3 class="h4 mb-3">Serve Together</h3>
                 <p class="text-muted">
-                    Connect with professionals, hobbyists, and enthusiasts who share your interests. Expand your social circle and create lasting friendships.
+                    See who else is volunteering at an event and use event comments to coordinate with fellow volunteers as you work together to serve your community.
                 </p>
             </div>
         </div>
         <div class="col-lg-4">
             <div class="feature-card">
                 <i class="fas fa-calendar-plus feature-icon"></i>
-                <h3 class="h4 mb-3">Host Your Own Events</h3>
+                <h3 class="h4 mb-3">Organize Volunteer Events</h3>
                 <p class="text-muted">
-                    Organize and manage your own meetups with our easy-to-use tools. From planning to promotion, we've got you covered.
+                    Charitable and nonprofit organizations can post volunteer opportunities, note how many volunteers they need, and keep event details up to date. Organization accounts, volunteer shifts, and sign-up approvals are still in development.
                 </p>
             </div>
         </div>
@@ -297,89 +265,47 @@
         <div class="col-lg-3 col-md-6">
             <div class="process-step">
                 <div class="step-number">1</div>
-                <h4>Sign Up</h4>
-                <p class="text-muted">Create your free account and tell us about your interests and location.</p>
+                <h4>Create an Account</h4>
+                <p class="text-muted">Sign up for a free account and set up your volunteer profile.</p>
             </div>
         </div>
         <div class="col-lg-3 col-md-6">
             <div class="process-step">
                 <div class="step-number">2</div>
-                <h4>Browse Events</h4>
-                <p class="text-muted">Explore meetups and events tailored to your interests and schedule.</p>
+                <h4>Find an Opportunity</h4>
+                <p class="text-muted">Browse upcoming volunteer events and read the details for each one.</p>
             </div>
         </div>
         <div class="col-lg-3 col-md-6">
             <div class="process-step">
                 <div class="step-number">3</div>
-                <h4>Join & Connect</h4>
-                <p class="text-muted">RSVP to events and start connecting with other members.</p>
+                <h4>Sign Up to Help</h4>
+                <p class="text-muted">Mark that you are attending so the organizer knows you are coming.</p>
             </div>
         </div>
         <div class="col-lg-3 col-md-6">
             <div class="process-step">
                 <div class="step-number">4</div>
-                <h4>Grow & Host</h4>
-                <p class="text-muted">Build your network and consider hosting your own events.</p>
+                <h4>Serve Your Community</h4>
+                <p class="text-muted">Show up, lend a hand, and stay in touch through event comments.</p>
             </div>
         </div>
     </div>
 </section>
-
-{% comment %}
-<!-- Testimonials Section -->
-<section class="mb-5">
-    <h2 class="section-title">What Our Members Say</h2>
-    <div class="row g-4">
-        <div class="col-lg-4">
-            <div class="testimonial-card">
-                <div class="testimonial-text">
-                    "Event Volunteer Hub helped me find my tribe! I've met some amazing people through the tech meetups and even found my current business partner."
-                </div>
-                <div class="testimonial-author">
-                    <i class="fas fa-user-circle me-2"></i>
-                    Sarah Chen, Software Developer
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="testimonial-card">
-                <div class="testimonial-text">
-                    "As someone new to the city, Event Volunteer Hub was a lifesaver. The hiking group I joined has become my closest friends."
-                </div>
-                <div class="testimonial-author">
-                    <i class="fas fa-user-circle me-2"></i>
-                    Mike Rodriguez, Marketing Manager
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="testimonial-card">
-                <div class="testimonial-text">
-                    "Hosting events through Event Volunteer Hub is so easy! I've built a thriving photography community with over 200 members."
-                </div>
-                <div class="testimonial-author">
-                    <i class="fas fa-user-circle me-2"></i>
-                    Emma Thompson, Photographer
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-{% endcomment %}
 
 <!-- CTA Section -->
 <section class="cta-section">
     <div class="row align-items-center">
         <div class="col-lg-8">
-            <h2 class="h1 mb-3">Ready to Start Connecting?</h2>
+            <h2 class="h1 mb-3">Ready to Make a Difference?</h2>
             <p class="lead mb-0">
-                Join Event Volunteer Hub today and discover a world of opportunities to meet, learn, and grow with your community.
+                Create an account to find volunteer opportunities in your community, or post an event if your organization needs volunteers.
             </p>
         </div>
         <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
             <a href="{% url 'accounts:signup' %}" class="btn btn-light btn-lg">
                 <i class="fas fa-user-plus me-2"></i>
-                Join Free Now
+                Sign Up
             </a>
         </div>
     </div>
@@ -387,30 +313,12 @@
 
 <!-- Footer -->
 <footer class="text-center text-white-50 mt-5 pt-4 border-top border-light">
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <h5 class="text-white">Event Volunteer Hub</h5>
-            <p class="small">Connecting communities, one meetup at a time.</p>
-        </div>
-        <div class="col-md-6 mb-3">
-            <div class="d-flex justify-content-center justify-content-md-end gap-3">
-                <a href="#" class="text-white-50">
-                    <i class="fab fa-facebook-f"></i>
-                </a>
-                <a href="#" class="text-white-50">
-                    <i class="fab fa-twitter"></i>
-                </a>
-                <a href="#" class="text-white-50">
-                    <i class="fab fa-instagram"></i>
-                </a>
-                <a href="#" class="text-white-50">
-                    <i class="fab fa-linkedin-in"></i>
-                </a>
-            </div>
-        </div>
+    <div class="mb-3">
+        <h5 class="text-white">Event Volunteer Hub</h5>
+        <p class="small">Connecting volunteers with community-service opportunities.</p>
     </div>
     <div class="text-center pt-3 border-top border-light">
-        <p class="small mb-0">© 2025 Event Volunteer Hub. All rights reserved.</p>
+        <p class="small mb-0">&copy; 2026 Event Volunteer Hub. All rights reserved.</p>
     </div>
 </footer>
 {% endblock %}

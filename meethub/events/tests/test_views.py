@@ -82,12 +82,11 @@ class EventListViewTest(TestCase):
     def test_hide_completed_filters_events_by_date_and_end_time(self):
         now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
         category = Category.objects.get(name='Technology')
-        user = User.objects.get(email='iyanu@gmail.com')
         event_data = {
             'details': 'A test event',
             'venue': 'Mapo Hall',
             'category': category,
-            'creator': user,
+            'creator': self.user,
             'capacity': 100,
             'start_time': time(9, 0),
         }
@@ -110,7 +109,7 @@ class EventListViewTest(TestCase):
             **event_data,
         )
 
-        self.client.login(username='iyanu@gmail.com', password='12345')
+        self.client.login(username=self.user.email, password='12345')
         with patch('meethub.events.views.timezone.localtime', return_value=now):
             response = self.client.get(
                 reverse('events:event-list'),
@@ -126,7 +125,6 @@ class EventListViewTest(TestCase):
     def test_hide_completed_control_and_pagination_preserve_filter(self):
         now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
         category = Category.objects.get(name='Technology')
-        user = User.objects.get(email='iyanu@gmail.com')
         for event_num in range(11):
             Event.objects.create(
                 name=f'Upcoming event {event_num}',
@@ -136,11 +134,11 @@ class EventListViewTest(TestCase):
                 start_time=time(9, 0),
                 end_time=time(10, 0),
                 category=category,
-                creator=user,
+                creator=self.user,
                 capacity=100,
             )
 
-        self.client.login(username='iyanu@gmail.com', password='12345')
+        self.client.login(username=self.user.email, password='12345')
         with patch('meethub.events.views.timezone.localtime', return_value=now):
             response = self.client.get(
                 reverse('events:event-list'),
