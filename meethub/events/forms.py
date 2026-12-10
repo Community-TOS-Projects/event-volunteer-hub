@@ -7,12 +7,19 @@ from meethub.events.models import Event, Category
 import html
 
 DETAILS_MAX_LENGTH = 1000
+NAME_MAX_LENGTH = 50
+VENUE_MAX_LENGTH = 100
 
 class EventForm(forms.ModelForm):
     category = forms.ModelChoiceField(
         queryset=Category.objects.all(),
         empty_label="Select a category",
         widget=forms.Select(attrs={'class': 'form-control'})
+    )
+    capacity = forms.IntegerField(
+        required=False,
+        min_value=1,
+        widget=forms.NumberInput(attrs={'class': 'form-control'})
     )
 
     start_time = forms.TimeField(
@@ -55,6 +62,30 @@ class EventForm(forms.ModelForm):
                 f'You entered {len(plain_text)} characters.'
             )
         return details
+
+    def clean_name(self):
+        name = self.cleaned_data['name']
+        plain_text = html.unescape(strip_tags(name))
+        plain_text = plain_text.replace('\r\n', '\n').strip()
+
+        if len(plain_text) > NAME_MAX_LENGTH:
+            raise ValidationError(
+                f'Event name cannot exceed {NAME_MAX_LENGTH} characters. '
+                f'You entered {len(plain_text)} characters.'
+            )
+        return name
+
+    def clean_venue(self):
+        venue = self.cleaned_data['venue']
+        plain_text = html.unescape(strip_tags(venue))
+        plain_text = plain_text.replace('\r\n', '\n').strip()
+
+        if len(plain_text) > VENUE_MAX_LENGTH:
+            raise ValidationError(
+                f'Event venue cannot exceed {VENUE_MAX_LENGTH} characters. '
+                f'You entered {len(plain_text)} characters.'
+            )
+        return venue
         
     class Meta:
         model = Event
@@ -65,8 +96,7 @@ class EventForm(forms.ModelForm):
             'date': forms.TextInput(attrs={'class': 'form-control'}),
             'details': forms.Textarea(attrs={
                 'class': 'form-control',
-                'rows': 5,
-                'maxlength': DETAILS_MAX_LENGTH,
-            }),
+                'rows': 5
+            })
         }
 

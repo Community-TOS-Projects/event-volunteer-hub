@@ -93,7 +93,7 @@ class EventUpdate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, gener
     model = Event
     template_name = 'events/update_form.html'
     template_name_suffix = '_update_form'
-    fields = ('category', 'name', 'details', 'venue', 'start_time', 'end_time', 'date',)
+    form_class = EventForm
     success_message = "%(name)s was updated successfully"
 
 

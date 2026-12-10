@@ -41,6 +41,44 @@ class EventFormTest(TestCase):
         })
         self.assertFalse(form.is_valid())
 
+    def test_details_limit_is_validated(self):
+        form = EventForm(data={
+            'name': 'Party Outside',
+            'details': 'x' * 1001,
+            'venue': 'Mapo Hall',
+            'date': '2018-05-18',
+            'start_time': '12:25:00',
+            'end_time': '13:25:00',
+            'category': self.category.pk,
+            'capacity': 100,
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('details', form.errors)
+
+    def test_capacity_must_be_at_least_one_when_provided(self):
+        form = EventForm(data={
+            'name': 'Party Outside',
+            'details': 'A valid event description',
+            'venue': 'Mapo Hall',
+            'date': '2018-05-18',
+            'start_time': '12:25:00',
+            'end_time': '13:25:00',
+            'category': self.category.pk,
+            'capacity': 0,
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('capacity', form.errors)
+
+    def test_event_form_exposes_field_limits(self):
+        form = EventForm()
+
+        self.assertEqual(form.fields['name'].widget.attrs['maxlength'], '50')
+        self.assertEqual(form.fields['venue'].widget.attrs['maxlength'], '200')
+        self.assertEqual(form.fields['details'].widget.attrs['maxlength'], 1000)
+        self.assertEqual(form.fields['capacity'].widget.attrs['min'], 1)
+
     def test_event_form_date_field_label(self):
         form = EventForm()
         self.assertTrue(form.fields['date'].label is None or form.fields['date'].label == 'Date')
