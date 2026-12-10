@@ -448,6 +448,15 @@ class EventUpdateViewTest(TestCase):
         self.assertIsNotNone(response.context['form'])
         self.assertContains(response, 'name="category"')
         self.assertContains(response, 'name="capacity"')
+        self.assertContains(response, 'name="name"')
+        self.assertContains(response, 'maxlength="50"')
+        self.assertContains(response, 'name="venue"')
+        self.assertContains(response, 'maxlength="200"')
+        self.assertContains(response, 'name="details"')
+        self.assertContains(response, 'maxlength="1000"')
+        self.assertContains(response, 'name="date"', html=False)
+        self.assertContains(response, 'name="start_time"', html=False)
+        self.assertContains(response, 'name="end_time"', html=False)
 
     def test_valid_update_event_form_on_can_update_event(self):
         self.client.login(email=self.user.email, password='12345')
@@ -467,6 +476,27 @@ class EventUpdateViewTest(TestCase):
         new_response = self.client.get(self.event.get_absolute_url())
         self.assertEqual(new_response.status_code, 200)
         self.assertEqual(Event.objects.last().details, 'This party is gonna be banging again')
+
+    def test_update_rejects_end_time_not_after_start_time(self):
+        self.client.login(email=self.user.email, password='12345')
+        response = self.client.post(
+            reverse('events:event-update', kwargs={'pk': self.event.pk}),
+            data={
+                'name': 'Changed event',
+                'details': 'Updated details',
+                'venue': 'Mapo Hall',
+                'date': '2018-05-18',
+                'start_time': '13:25:00',
+                'end_time': '12:25:00',
+                'category': self.category.pk,
+                'capacity': 100,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('end_time', response.context['form'].errors)
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.name, 'Party Outside')
 
     def test_non_creator_cannot_update_event(self):
         self.client.login(email=self.attendee.email, password='56789')
@@ -665,7 +695,6 @@ class AttendEventTestView(TestCase):
         self.client.login(email=self.user.email, password='12345')
         response = self.client.post(reverse('events:attend_event', kwargs={'event_id': self.event.id}))
         self.assertRedirects(response, reverse('events:event-detail', kwargs={'pk': self.event.pk}))
-
 
 
 

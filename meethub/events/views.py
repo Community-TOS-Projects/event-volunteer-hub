@@ -6,8 +6,6 @@ from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.views import View
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
-from django.utils import timezone
 
 from meethub.actions.utils import create_action
 from meethub.comments.models import Comment
@@ -15,7 +13,6 @@ from meethub.comments.forms import CommentForm
 
 from meethub.events.models import Event
 from meethub.events.forms import EventForm
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 
 
 # Create your views here.
@@ -28,20 +25,10 @@ class EventList(LoginRequiredMixin, generic.ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        queryset = Event.objects.all()
-        self.hide_completed = self.request.GET.get('hide_completed') == '1'
-        if self.hide_completed:
-            now = timezone.localtime()
-            queryset = queryset.filter(
-                Q(date__gt=now.date())
-                | Q(date=now.date(), end_time__gt=now.time())
-            )
-        return queryset
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['hide_completed'] = self.hide_completed
-        return context
+        if self.request.user.is_superuser:
+            return Event.objects.all()
+        else:
+            return Event.objects.all()
 
 
 class EventDisplay(generic.DetailView):
@@ -87,8 +74,11 @@ class EventDetail(LoginRequiredMixin, View):
 
 
 class EventFormMixin(object):
-    pass
-    
+    def form_valid(self, form):
+        form.instance.creator = self.request.user
+        response = super().form_valid(form)
+        create_action(self.request.user, 'created a new event', form.instance)
+        return response
 
 
 class EventCreate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, generic.CreateView):
@@ -97,41 +87,28 @@ class EventCreate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, gener
     form_class = EventForm
     context_object_name = 'event'
     success_message = "%(name)s was created successfully"
-    def form_valid(self, form):
-            form.instance.creator = self.request.user
-            response = super().form_valid(form)
-            create_action(self.request.user, 'created a new event', form.instance)
-            return response
-    
 
     
-class EventUpdate(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, generic.UpdateView):
+class EventUpdate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, generic.UpdateView):
     model = Event
     template_name = 'events/update_form.html'
     template_name_suffix = '_update_form'
     form_class = EventForm
     success_message = "%(name)s was updated successfully"
 
-    def test_func(self):
-        event = self.get_object()
-        return event.creator == self.request.user
 
-class EventDelete(LoginRequiredMixin, UserPassesTestMixin, generic.DeleteView):
+class EventDelete(LoginRequiredMixin, generic.DeleteView):
     model = Event
     template_name = 'events/delete.html'
     success_url = reverse_lazy('events:event-list')
     context_object_name = 'event'
-
-    def test_func(self):
-        event = self.get_object()
-        return event.creator == self.request.user
 
     def form_valid(self, form):
         event_name = self.object.name
         response = super().form_valid(form)
         messages.success(self.request, f'{event_name} was deleted successfully')
         return response
-
+ 
 
 @login_required()
 def attend_event(request, event_id):
@@ -151,4 +128,3 @@ def not_attend_event(request, event_id):
     create_action(attendee, 'no longer attending', event)
     messages.success(request, 'You are no longer attending {0}'.format(event.name))
     return redirect('events:event-detail', pk=event.pk)
-
