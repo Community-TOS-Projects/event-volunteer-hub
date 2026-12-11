@@ -10,23 +10,19 @@ class NotificationLoginFlowTests(TestCase):
         self.password = "StrongPass123!"
         self.user = Account.objects.create_user(
             email=self.email,
-            first_name="Test",
-            last_name="Volunteer",
             password=self.password,
         )
 
     def test_unauthenticated_redirect_and_post_login_return(self):
-        notifications_url = reverse("notifications")  
-
-       
+        notifications_url = reverse("actions:notification_list")
         response = self.client.get(notifications_url)
         self.assertEqual(response.status_code, 302)
         self.assertIn(f"next={notifications_url}", response["Location"])
 
-       
+        login_url = response["Location"]
         login_response = self.client.post(
-            response["Location"],
-            {"email": self.email, "password": self.password},
+            login_url,
+            {"username": self.email, "password": self.password},
             follow=True,
         )
         self.assertEqual(login_response.status_code, 200)
@@ -46,6 +42,6 @@ class NotificationLoginFlowTests(TestCase):
         )
 
         self.client.login(email=self.email, password=self.password)
-        response = self.client.get(reverse("notifications"))
+        response = self.client.get(reverse("actions:notification_list"))
         self.assertEqual(response.status_code, 200)
         self.assertIn("actions", response.context)

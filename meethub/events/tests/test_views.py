@@ -469,8 +469,6 @@ class EventUpdateViewTest(TestCase):
         self.assertEqual(Event.objects.last().details, 'This party is gonna be banging again')
 
     def test_non_creator_cannot_update_event(self):
-        other_user = User.objects.create_user(email='tobi@gmail.com', password='56789')
-        self.client.login(email='tobi@gmail.com', password='56789')
         self.client.login(email=self.attendee.email, password='56789')
         response = self.client.get(reverse('events:event-update', kwargs={'pk': self.event.pk}))
         self.assertEqual(response.status_code, 403)
