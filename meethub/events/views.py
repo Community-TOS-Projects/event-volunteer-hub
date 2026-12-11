@@ -6,6 +6,8 @@ from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.views import View
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.utils import timezone
 
 from meethub.actions.utils import create_action
 from meethub.comments.models import Comment
@@ -26,10 +28,20 @@ class EventList(LoginRequiredMixin, generic.ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        if self.request.user.is_superuser:
-            return Event.objects.all()
-        else:
-            return Event.objects.all()
+        queryset = Event.objects.all()
+        self.hide_completed = self.request.GET.get('hide_completed') == '1'
+        if self.hide_completed:
+            now = timezone.localtime()
+            queryset = queryset.filter(
+                Q(date__gt=now.date())
+                | Q(date=now.date(), end_time__gt=now.time())
+            )
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['hide_completed'] = self.hide_completed
+        return context
 
 
 class EventDisplay(generic.DetailView):
@@ -97,7 +109,7 @@ class EventUpdate(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, 
     model = Event
     template_name = 'events/update_form.html'
     template_name_suffix = '_update_form'
-    fields = ('category', 'name', 'details', 'venue', 'start_time', 'end_time', 'date',)
+    form_class = EventForm
     success_message = "%(name)s was updated successfully"
 
     def test_func(self):

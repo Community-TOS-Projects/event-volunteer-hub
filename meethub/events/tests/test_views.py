@@ -1,8 +1,10 @@
+from datetime import datetime, timedelta, time
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-from django.contrib.auth import get_user_model
-User = get_user_model()
+from django.utils import timezone
 
 from meethub.comments.models import Comment
 from meethub.comments.forms import CommentForm
@@ -59,6 +61,7 @@ class EventListViewTest(TestCase):
         resp = self.client.get(reverse('events:event-list'))
         self.assertEqual(resp.status_code, 200)
         self.assertTemplateUsed(resp, 'events/list_of_events.html')
+        self.assertContains(resp, 'Hide completed')
 
     def test_pagination_is_ten(self):
         self.client.login(email=self.user.email, password='12345')
@@ -75,6 +78,75 @@ class EventListViewTest(TestCase):
         self.assertTrue('is_paginated' in resp.context)
         self.assertTrue(resp.context['is_paginated'] == True)
         self.assertTrue(len(resp.context['events']) == 5)
+
+    def test_hide_completed_filters_events_by_date_and_end_time(self):
+        now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
+        category = Category.objects.get(name='Technology')
+        event_data = {
+            'details': 'A test event',
+            'venue': 'Mapo Hall',
+            'category': category,
+            'creator': self.user,
+            'capacity': 100,
+            'start_time': time(9, 0),
+        }
+        completed_today = Event.objects.create(
+            name='Completed today',
+            date=now.date(),
+            end_time=time(11, 0),
+            **event_data,
+        )
+        upcoming_today = Event.objects.create(
+            name='Upcoming today',
+            date=now.date(),
+            end_time=time(13, 0),
+            **event_data,
+        )
+        upcoming_tomorrow = Event.objects.create(
+            name='Upcoming tomorrow',
+            date=now.date() + timedelta(days=1),
+            end_time=time(11, 0),
+            **event_data,
+        )
+
+        self.client.login(username=self.user.email, password='12345')
+        with patch('meethub.events.views.timezone.localtime', return_value=now):
+            response = self.client.get(
+                reverse('events:event-list'),
+                {'hide_completed': '1'},
+            )
+
+        self.assertEqual(
+            set(response.context['events']),
+            {upcoming_today, upcoming_tomorrow},
+        )
+        self.assertNotIn(completed_today, response.context['events'])
+
+    def test_hide_completed_control_and_pagination_preserve_filter(self):
+        now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
+        category = Category.objects.get(name='Technology')
+        for event_num in range(11):
+            Event.objects.create(
+                name=f'Upcoming event {event_num}',
+                details='A test event',
+                venue='Mapo Hall',
+                date=now.date() + timedelta(days=1),
+                start_time=time(9, 0),
+                end_time=time(10, 0),
+                category=category,
+                creator=self.user,
+                capacity=100,
+            )
+
+        self.client.login(username=self.user.email, password='12345')
+        with patch('meethub.events.views.timezone.localtime', return_value=now):
+            response = self.client.get(
+                reverse('events:event-list'),
+                {'hide_completed': '1'},
+            )
+
+        self.assertContains(response, 'Show completed')
+        self.assertContains(response, '?page=2&amp;hide_completed=1')
 
 
 class EventDetailViewTest(TestCase):
@@ -374,6 +446,8 @@ class EventUpdateViewTest(TestCase):
         response = self.client.get(reverse('events:event-update', kwargs={'pk': self.event.pk}))
         self.assertEqual(response.status_code, 200)
         self.assertIsNotNone(response.context['form'])
+        self.assertContains(response, 'name="category"')
+        self.assertContains(response, 'name="capacity"')
 
     def test_valid_update_event_form_on_can_update_event(self):
         self.client.login(email=self.user.email, password='12345')
@@ -387,6 +461,7 @@ class EventUpdateViewTest(TestCase):
                 'start_time': '12:25:00',
                 'end_time': '13:25:00',
                 'category': self.category.pk,
+                'capacity': 100,
             },
         )
         new_response = self.client.get(self.event.get_absolute_url())

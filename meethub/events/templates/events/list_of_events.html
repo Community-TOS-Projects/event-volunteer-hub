@@ -1,7 +1,7 @@
 {% extends 'events/base.html' %}
 {% load events_filters %}
 
-{% block title %}Discover Amazing Events - MeetHub{% endblock %}
+{% block title %}Volunteer Events - Event Volunteer Hub{% endblock %}
 
 {% block content %}
 <div class="container">
@@ -38,6 +38,15 @@
                 <h2 class="text-dark font-weight-bold">
                     <i class="fas fa-fire mr-2"></i>Trending Events
                 </h2>
+                {% if hide_completed %}
+                    <a href="?" class="btn btn-outline-secondary">
+                        <i class="fas fa-eye mr-1"></i>Show completed
+                    </a>
+                {% else %}
+                    <a href="?hide_completed=1" class="btn btn-outline-secondary">
+                        <i class="fas fa-eye-slash mr-1"></i>Hide completed
+                    </a>
+                {% endif %}
                 <div class="btn-group" role="group">
                     <button type="button" id="grid-btn" class="btn btn-outline-primary active">
                         <i class="fas fa-th-large mr-1"></i>Grid
@@ -155,34 +164,34 @@
     </div>
 
     <!-- Pagination (if needed) -->
-    {% if events.has_other_pages %}
+    {% if page_obj.has_other_pages %}
     <div class="row mt-5">
         <div class="col-12">
             <nav aria-label="Events pagination">
                 <ul class="pagination justify-content-center">
-                    {% if events.has_previous %}
+                    {% if page_obj.has_previous %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ events.previous_page_number }}">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if hide_completed %}&amp;hide_completed=1{% endif %}">
                                 <i class="fas fa-chevron-left"></i>
                             </a>
                         </li>
                     {% endif %}
                     
-                    {% for num in events.paginator.page_range %}
-                        {% if events.number == num %}
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
                             <li class="page-item active">
                                 <span class="page-link">{{ num }}</span>
                             </li>
                         {% else %}
                             <li class="page-item">
-                                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                <a class="page-link" href="?page={{ num }}{% if hide_completed %}&amp;hide_completed=1{% endif %}">{{ num }}</a>
                             </li>
                         {% endif %}
                     {% endfor %}
                     
-                    {% if events.has_next %}
+                    {% if page_obj.has_next %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ events.next_page_number }}">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if hide_completed %}&amp;hide_completed=1{% endif %}">
                                 <i class="fas fa-chevron-right"></i>
                             </a>
                         </li>
