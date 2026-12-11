@@ -7,6 +7,8 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.views import View
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.utils import timezone
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 
 from meethub.actions.utils import create_action
 from meethub.comments.models import Comment
@@ -26,7 +28,16 @@ class EventList(LoginRequiredMixin, generic.ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        queryset = Event.objects.all()
+        queryset = Event.objects.all().order_by('date', 'start_time', 'end_time', 'pk')
+
+        self.hide_completed = self.request.GET.get('hide_completed') == '1'
+        if self.hide_completed:
+            now = timezone.localtime()
+            queryset = queryset.filter(
+                Q(date__gt=now.date())
+                | Q(date=now.date(), end_time__gt=now.time())
+            )
+
         self.filter_form = EventFilterForm(self.request.GET or None)
         if self.filter_form.is_valid():
             search = self.filter_form.cleaned_data['search']
@@ -52,9 +63,21 @@ class EventList(LoginRequiredMixin, generic.ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['filter_form'] = self.filter_form
+        context['hide_completed'] = self.hide_completed
+
         query_params = self.request.GET.copy()
         query_params.pop('page', None)
         context['pagination_querystring'] = query_params.urlencode()
+
+        hide_completed_off_params = self.request.GET.copy()
+        hide_completed_off_params.pop('page', None)
+        hide_completed_off_params.pop('hide_completed', None)
+        context['hide_completed_off_querystring'] = hide_completed_off_params.urlencode()
+
+        hide_completed_on_params = self.request.GET.copy()
+        hide_completed_on_params.pop('page', None)
+        hide_completed_on_params['hide_completed'] = '1'
+        context['hide_completed_on_querystring'] = hide_completed_on_params.urlencode()
         return context
 
 
@@ -101,11 +124,8 @@ class EventDetail(LoginRequiredMixin, View):
 
 
 class EventFormMixin(object):
-    def form_valid(self, form):
-        form.instance.creator = self.request.user
-        response = super().form_valid(form)
-        create_action(self.request.user, 'created a new event', form.instance)
-        return response
+    pass
+
 
 
 class EventCreate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, generic.CreateView):
@@ -115,27 +135,40 @@ class EventCreate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, gener
     context_object_name = 'event'
     success_message = "%(name)s was created successfully"
 
-    
-class EventUpdate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, generic.UpdateView):
+    def form_valid(self, form):
+        form.instance.creator = self.request.user
+        response = super().form_valid(form)
+        create_action(self.request.user, 'created a new event', form.instance)
+        return response
+
+
+class EventUpdate(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, generic.UpdateView):
     model = Event
     template_name = 'events/update_form.html'
     template_name_suffix = '_update_form'
-    fields = ('category', 'name', 'details', 'venue', 'start_time', 'end_time', 'date',)
+    form_class = EventForm
     success_message = "%(name)s was updated successfully"
 
+    def test_func(self):
+        event = self.get_object()
+        return event.creator == self.request.user
 
-class EventDelete(LoginRequiredMixin, generic.DeleteView):
+class EventDelete(LoginRequiredMixin, UserPassesTestMixin, generic.DeleteView):
     model = Event
     template_name = 'events/delete.html'
     success_url = reverse_lazy('events:event-list')
     context_object_name = 'event'
+
+    def test_func(self):
+        event = self.get_object()
+        return event.creator == self.request.user
 
     def form_valid(self, form):
         event_name = self.object.name
         response = super().form_valid(form)
         messages.success(self.request, f'{event_name} was deleted successfully')
         return response
- 
+
 
 @login_required()
 def attend_event(request, event_id):
