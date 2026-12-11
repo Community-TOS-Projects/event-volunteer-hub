@@ -27,23 +27,35 @@ Development during the Fall 2026 semester has been guided by the approved [Propo
 
 ## 3. Engineering Progress
 
+Work this semester focused on making the inherited application reliable and usable for volunteer events, and on defining requirements so future features are built correctly. All items below are merged into `main` unless marked otherwise.
+
 | Improvement | Why it matters | Integration status / evidence |
 | --- | --- | --- |
-| **Restored Event Deletion Confirmation Page (`Issue #50`)** | Closed the unclosed `<style>` tag and missing `{% endblock %}` in `meethub/events/templates/events/delete.html`, resolving a `TemplateSyntaxError` 500 crash and restoring proper JavaScript/layout rendering on the confirmation screen. | Merged (`PR #[link]`); verified via `meethub/events/tests/test_delete_page.py` and browser navigation checks from event detail, edit, and profile pages. |
-| **Added Model-Accurate Automated View & Login Tests** | Established focused tests using the custom `accounts.Account` model (bypassing legacy `auth.User` setup errors across older test modules) to verify authenticated route access and confirmation rendering. | Merged (`PR #[link]`); verified via `test_delete_page.py` and login-link test runs against recorded baseline test counts. |
-| **Documented Week 14 Security, Privacy, and Lifecycle Gaps** | Audited `Accounts, Roles, and Organizations` and `Event Management and Discovery` against Proposal v2.0, identifying 7 concrete security, privacy, and data-integrity gaps for handoff. | Completed in `docs/engineering-readiness-report.md` (`PR #[link]`); tracked in [Issue #28](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/28), [Issue #35](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/35), and newly opened Week 14 issues. |
+| Fixed event attendance and added regression tests | Signing up to attend an event works reliably, and tests catch it if it breaks again. | Merged: [#6](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/6), [#18](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/18) |
+| Event categories, date field, and volunteer capacity | Coordinators can organize events and set how many volunteers they need, a first step toward the proposal's capacity limits. | Merged: [#20](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/20), [#19](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/19), [#67](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/67) |
+| Password reset | Users who forget their password can recover their account. Production email delivery is not yet configured. | Merged: [#57](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/57) |
+| Event browsing and sharing | Volunteers can scan events in a list view and share events with others. | Merged: [#53](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/53), [#59](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/59) |
+| Account navigation fixes | Users can log out and move between the login and sign-up pages. | Merged: [#16](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/16), [#24](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/24) |
+| Event edit and delete restricted to the event's creator | Before this, any signed-in user could edit or delete any event by going to its URL. Now only the creator can, which protects event data from accidental or malicious changes. | Merged: [#38](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/38) |
+| Event delete page fixed | The delete page crashed because its template was never closed, and it showed misleading notification text. It now loads and works correctly, and a test confirms that deleting an event actually removes it. | Merged: [#58](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/58) |
+| Requirements for roles, shifts, and volunteer sign-up | Future teams have agreed definitions to build from instead of guessing. | Merged (documentation): [#25](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/25), [#27](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/27), [#39](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/39) |
+| Relational database models | Foundation for future volunteer features. | Merged: [#29](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/29). Backend only; no user workflow yet. |
+
+**Not yet integrated:**
+- [PR #75](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/75): replaces the remaining "MeetHub" branding with "Event Volunteer Hub" ([#74](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/74)). Open; some changes are still needed before it is ready to merge.
+- [PR #73](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/73): adds event search plus category, date, and venue filters. Open; awaiting review.
+- PRs [#60](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/60), [#61](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/61), [#62](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/62), and [#69](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/69) are behind `main` and need conflict resolution or closing before they can be integrated.
 
 **Not yet integrated:** [List any open PRs your partnership still has awaiting review, e.g., `PR #[link]` (blocked on review/merge), or delete this line if all your PRs are merged.]
 ## 4. Known Issues and Limitations
 
 | Priority | Issue or limitation | Impact on users or project readiness | Tracking link |
 | --- | --- | --- | --- |
-| High | **Stored XSS in Event Descriptions** (`\|safe` rendering of unsanitized TinyMCE HTML in `detail.html` and `list_of_events.html`) | Any authenticated user can inject scripts into event descriptions that execute in coordinators' and volunteers' browsers, bypassing role protections and compromising session security. | [Link new GitHub issue] |
-| High | **Missing Organizational Isolation & Server-Side RBAC** | All nonprofits share a single global workspace, exposing volunteer data across organizations, and any authenticated user can modify or delete any event without ownership or role checks. | [Issue #28](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/28), [Issue #35](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/35) |
-| High | **Exposure of User PII (Emails & Minor DOBs)** (`profile_detail.html` lines 27 & 32) | Any logged-in user can enumerate sequential profile URLs to view other users' email addresses and full dates of birth, creating privacy risks for under-18 volunteers. | [Link new GitHub issue] |
-| Medium | **No Date Validation for Past Events & Signups** (`EventList`, `attend_event`, `EventForm`) | Past events clutter the default event directory, volunteers can register for events that already occurred, and coordinators can create events with past dates. | [Link new GitHub issue] |
-| Medium | **Case-Sensitive Duplicate Email Registration** | `normalize_email` only lowercases the domain, allowing users to register multiple accounts with the same email by varying letter casing and fragmenting volunteer records. | [Link new GitHub issue] |
-| Medium | **Missing Automated Email Notifications** | Volunteers receive no automated confirmations, reminders, schedule updates, or cancellation alerts, increasing the risk of missed shifts and unreliable event coverage. | [Link new GitHub issue] |
+| [Medium] | [Add a chaperone confirmation workflow for volunteers under 18] | [This matters because it helps ensure volunteers under 18 have an appropriate chaperone arrangement, gives the organization a record that confirmation is complete, and limits sensitive details to people who need them] | [https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/68] |
+| [High / Medium / Low] | [Limitation] | [Why it matters] | [Issue link] |
+| [High / Medium / Low] | [Limitation] | [Why it matters] | [Issue link] |
+
+**Important scope distinction:** [Clarify features that have backend foundations but no complete user workflow, if applicable.]
 
 ## 5. Technical Readiness
 
@@ -75,9 +87,18 @@ Development during the Fall 2026 semester has been guided by the approved [Propo
 
 ## 7. Questions for the Client
 
-1. **Under-18 Volunteer Privacy:** Should full dates of birth and email addresses on user profiles be restricted strictly to administrators and the account owner, or would collecting an age-eligibility confirmation (e.g., "18 or older") meet your compliance needs without storing minor birthdates?
-2. **Shared Events Across Organizations:** When multiple nonprofits collaborate on a joint event, what volunteer details (e.g., name only vs. email and phone number) should coordinators from a partner organization be allowed to view?
-3. **Past Events & Historical Records:** Should past events remain visible to volunteers under a separate "Past Events" archive filter for tracking volunteer hours, or should they be hidden from general volunteer browsing after the event date passes?
-4. **Notification Priorities:** Among registration confirmations, shift reminders, schedule updates, and event cancellations, which automated email notifications are highest priority for your initial launch?
+<!-- List a few specific decisions or requirements the development team should not guess about.
+Each question should provide enough context for a useful answer. Where helpful, give the alternatives and their implications.
+Examples of themes: role permissions; direct versus approval-based sign-up; volunteer availability and shift assignment; cancellation/notification expectations; reporting priorities.
+Do not ask questions already answered by Proposal v2.0 or the existing documentation.
+Record client responses after the presentation and link follow-up issues/EDLs as appropriate.
+-->
+
+| Question / decision needed | Why the answer matters | Related requirement or issue | Client response / follow-up |
+| --- | --- | --- | --- |
+| Should the application support multi-day events, including events that cross midnight or span multiple dates? | Proposal v2.0 is unclear on whether events may run beyond one calendar day. The answer determines whether event dates and times need to be replaced with start and end timestamps, whether shifts may have different dates, and how assignments and attendance should be calculated across dates. Continuing with the current same-day model would reject overnight or multi-date events; adding true multi-date support would require major data-model, validation, scheduling, and migration changes. | Event Time Structure and Shift Requirements, open question 4: “Multi-date Event Shifts”| [To be recorded] |
+| When a volunteer signs up, should they be confirmed immediately or wait for Coordinator approval? If approval is required, should every organization use the same rule, or should each organization, event, or shift decide whether approval is required? Also, should a pending approval request reserve a spot? | This determines whether volunteers need approval, where that approval rule is set, and how event and shift capacity is calculated while requests are pending. | [Issue #68 - Add a chaperone confirmation workflow for volunteers under 18](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/68), [Issue #54 - Add volunteer shifts](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/54) | [To be recorded] |
+| Can a person have a different role in different organizations? For example, could they be a Coordinator for Organization A and a Volunteer for Organization B? | The answer determines whether roles belong to the whole account or to each organization membership. It is important because the app must check the user's role for the organization they are currently using. | [Issue #70 - Role-Based Account Structure](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/70), [Issue #72 - Organization Membership and Ownership Structure](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/72) | [To be recorded] |
+| [Specific question 3] | [What implementation choice depends on the answer?] | [Link] | [To be recorded] |
 
 **Post-presentation follow-up:** [Summarize decisions made, owners of any actions, and links to new or updated GitHub issues/EDLs. Complete after Friday.]
