@@ -8,14 +8,14 @@ from django.views import View
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.utils import timezone
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 
 from meethub.actions.utils import create_action
 from meethub.comments.models import Comment
 from meethub.comments.forms import CommentForm
 
 from meethub.events.models import Event
-from meethub.events.forms import EventForm
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from meethub.events.forms import EventFilterForm, EventForm
 
 
 # Create your views here.
@@ -28,7 +28,8 @@ class EventList(LoginRequiredMixin, generic.ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        queryset = Event.objects.all()
+        queryset = Event.objects.all().order_by('date', 'start_time', 'end_time', 'pk')
+
         self.hide_completed = self.request.GET.get('hide_completed') == '1'
         if self.hide_completed:
             now = timezone.localtime()
@@ -36,11 +37,47 @@ class EventList(LoginRequiredMixin, generic.ListView):
                 Q(date__gt=now.date())
                 | Q(date=now.date(), end_time__gt=now.time())
             )
+
+        self.filter_form = EventFilterForm(self.request.GET or None)
+        if self.filter_form.is_valid():
+            search = self.filter_form.cleaned_data['search']
+            category = self.filter_form.cleaned_data['category']
+            date = self.filter_form.cleaned_data['date']
+            venue = self.filter_form.cleaned_data['venue']
+
+            if search:
+                queryset = queryset.filter(
+                    Q(name__icontains=search)
+                    | Q(details__icontains=search)
+                    | Q(venue__icontains=search)
+                    | Q(category__name__icontains=search)
+                )
+            if category:
+                queryset = queryset.filter(category=category)
+            if date:
+                queryset = queryset.filter(date=date)
+            if venue:
+                queryset = queryset.filter(venue__icontains=venue)
         return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context['filter_form'] = self.filter_form
         context['hide_completed'] = self.hide_completed
+
+        query_params = self.request.GET.copy()
+        query_params.pop('page', None)
+        context['pagination_querystring'] = query_params.urlencode()
+
+        hide_completed_off_params = self.request.GET.copy()
+        hide_completed_off_params.pop('page', None)
+        hide_completed_off_params.pop('hide_completed', None)
+        context['hide_completed_off_querystring'] = hide_completed_off_params.urlencode()
+
+        hide_completed_on_params = self.request.GET.copy()
+        hide_completed_on_params.pop('page', None)
+        hide_completed_on_params['hide_completed'] = '1'
+        context['hide_completed_on_querystring'] = hide_completed_on_params.urlencode()
         return context
 
 
@@ -88,7 +125,7 @@ class EventDetail(LoginRequiredMixin, View):
 
 class EventFormMixin(object):
     pass
-    
+
 
 
 class EventCreate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, generic.CreateView):
@@ -97,14 +134,14 @@ class EventCreate(LoginRequiredMixin, SuccessMessageMixin, EventFormMixin, gener
     form_class = EventForm
     context_object_name = 'event'
     success_message = "%(name)s was created successfully"
-    def form_valid(self, form):
-            form.instance.creator = self.request.user
-            response = super().form_valid(form)
-            create_action(self.request.user, 'created a new event', form.instance)
-            return response
-    
 
-    
+    def form_valid(self, form):
+        form.instance.creator = self.request.user
+        response = super().form_valid(form)
+        create_action(self.request.user, 'created a new event', form.instance)
+        return response
+
+
 class EventUpdate(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, generic.UpdateView):
     model = Event
     template_name = 'events/update_form.html'

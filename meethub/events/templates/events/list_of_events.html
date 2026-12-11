@@ -31,6 +31,43 @@
         </div>
     </div>
 
+    <div class="row mb-4">
+        <div class="col-12">
+            <form method="get" class="card">
+                <div class="card-body">
+                    <div class="form-row align-items-end">
+                        <div class="form-group col-md-4">
+                            <label for="{{ filter_form.search.id_for_label }}">Search events</label>
+                            {{ filter_form.search }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="{{ filter_form.category.id_for_label }}">Category</label>
+                            {{ filter_form.category }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="{{ filter_form.date.id_for_label }}">Date</label>
+                            {{ filter_form.date }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="{{ filter_form.venue.id_for_label }}">Venue</label>
+                            {{ filter_form.venue }}
+                        </div>
+                        <div class="form-group col-md-2">
+                            <button type="submit" class="btn btn-primary btn-block">Apply filters</button>
+                        </div>
+                    </div>
+                    {% if filter_form.errors %}
+                    <div class="text-danger" role="alert">
+                        Please correct the invalid filter values.
+                        {{ filter_form.errors }}
+                    </div>
+                    {% endif %}
+                    <a href="{% url 'events:event-list' %}">Clear filters</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Events Section -->
     <div class="row mb-4" id="events">
         <div class="col-12">
@@ -39,11 +76,11 @@
                     <i class="fas fa-fire mr-2"></i>Trending Events
                 </h2>
                 {% if hide_completed %}
-                    <a href="?" class="btn btn-outline-secondary">
+                    <a href="?{% if hide_completed_off_querystring %}{{ hide_completed_off_querystring }}{% endif %}" class="btn btn-outline-secondary">
                         <i class="fas fa-eye mr-1"></i>Show completed
                     </a>
                 {% else %}
-                    <a href="?hide_completed=1" class="btn btn-outline-secondary">
+                    <a href="?{% if hide_completed_on_querystring %}{{ hide_completed_on_querystring }}{% endif %}" class="btn btn-outline-secondary">
                         <i class="fas fa-eye-slash mr-1"></i>Hide completed
                     </a>
                 {% endif %}
@@ -164,34 +201,34 @@
     </div>
 
     <!-- Pagination (if needed) -->
-    {% if page_obj.has_other_pages %}
+    {% if is_paginated %}
     <div class="row mt-5">
         <div class="col-12">
             <nav aria-label="Events pagination">
                 <ul class="pagination justify-content-center">
                     {% if page_obj.has_previous %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if hide_completed %}&amp;hide_completed=1{% endif %}">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}">
                                 <i class="fas fa-chevron-left"></i>
                             </a>
                         </li>
                     {% endif %}
                     
-                    {% for num in page_obj.paginator.page_range %}
+                    {% for num in paginator.page_range %}
                         {% if page_obj.number == num %}
                             <li class="page-item active">
                                 <span class="page-link">{{ num }}</span>
                             </li>
                         {% else %}
                             <li class="page-item">
-                                <a class="page-link" href="?page={{ num }}{% if hide_completed %}&amp;hide_completed=1{% endif %}">{{ num }}</a>
+                                <a class="page-link" href="?page={{ num }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}">{{ num }}</a>
                             </li>
                         {% endif %}
                     {% endfor %}
                     
                     {% if page_obj.has_next %}
                         <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if hide_completed %}&amp;hide_completed=1{% endif %}">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if pagination_querystring %}&amp;{{ pagination_querystring }}{% endif %}">
                                 <i class="fas fa-chevron-right"></i>
                             </a>
                         </li>
