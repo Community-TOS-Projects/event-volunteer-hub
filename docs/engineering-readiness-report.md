@@ -17,29 +17,13 @@ Development during the Fall 2026 semester has been guided by the approved [Propo
 
 ## 2. Current Functionality
 
-<!-- Describe what a person can actually accomplish in the current verified application.
-Use the five functional areas reviewed earlier in the semester. Add rows for distinct workflows when a single area contains both working and unfinished features.
-
-Suggested status labels:
-- Implemented: usable end-to-end and verified on the version reviewed.
-- Partially Implemented: some working behavior, but important steps are missing.
-- Missing: required behavior does not exist.
-- Deficient: behavior exists but does not work correctly or reliably.
-- Needs Verification: implementation exists but has not been confirmed on the version reviewed.
-
-Do not call a feature implemented solely because a database model, template, or open PR exists.
-Include a link to relevant evidence where possible (merged PR, test, screenshot, issue, or file).
--->
-
 | Functional area | Verified capabilities / user workflow | Status | Gaps or qualifications | Evidence |
 | --- | --- | --- | --- | --- |
-| Accounts, Roles, and Organizations | [What works for accounts, roles, or organizations?] | [Status] | [Limitations] | [Link] |
-| Event Management and Discovery | [What works for creating, managing, or finding events?] | [Status] | [Limitations] | [Link] |
-| Volunteer Registration and Scheduling | [What works for joining, signing up, or scheduling?] | [Status] | [Limitations] | [Link] |
-| Attendance and Reporting | [What works for recording participation or producing reports?] | [Status] | [Limitations] | [Link] |
-| Communications and User Experience | [What works for notifications, comments, navigation, accessibility, etc.?] | [Status] | [Limitations] | [Link] |
-
-**Overall assessment:** [In 2–4 sentences, summarize what is demonstrably usable now and the most important functionality still missing.]
+| Accounts, Roles, and Organizations | [Users can register accounts, log in, and view user profiles.] | Partially Implemented | No organizational workspace isolation (all users and events share a single global view with no `Organization` model or `organization_id` foreign keys); no server-side role-based access control (`Administrator`, `Coordinator`, `Volunteer`); any logged-in user can view other users' email addresses and full dates of birth (including minors) via sequential profile URLs; duplicate accounts can be registered with the same email using different capitalization due to case-sensitive uniqueness checks. | `models.py`, `routes.py`, `profile_detail.html` (lines 27 & 32), [Issue #28](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/28) |
+| Event Management and Discovery | [Authenticated users can create, view, edit, and delete events.] | Deficient | Any authenticated user can edit or delete any event due to missing server-side ownership or role checks; event descriptions (`details` TinyMCE HTML field) are rendered with `|safe` without sanitization (Stored XSS risk); past events remain mixed in the active event list (`Event.objects.all()`) with no date filtering, and new events can be created with past dates. | `views.py` (lines 27–31), `detail.html` (line 98), `list_of_events.html` (line 90), [Issue #35](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/35) |
+| Volunteer Registration and Scheduling | [Authenticated users can sign up for listed events.] | Partially Implemented | Volunteers can register for events whose dates have already passed because `attend_event` lacks date validation. | `views.py` (`attend_event`) |
+| Attendance and Reporting | [Existing team entry] | [Existing status] | [Existing limitations] | [Existing link] |
+| Communications and User Experience | [Users can interact through the web interface.] | Missing | No automated email notifications are triggered for registration confirmations, schedule updates, shift reminders, password recovery, or event cancellations. | Event registration/update views, project configuration (no SMTP/mail-sending service) |
 
 ## 3. Engineering Progress
 
@@ -62,14 +46,8 @@ Work this semester focused on making the inherited application reliable and usab
 - [PR #73](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/73): adds event search plus category, date, and venue filters. Open; awaiting review.
 - PRs [#60](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/60), [#61](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/61), [#62](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/62), and [#69](https://github.com/Community-TOS-Projects/event-volunteer-hub/pull/69) are behind `main` and need conflict resolution or closing before they can be integrated.
 
+**Not yet integrated:** [List any open PRs your partnership still has awaiting review, e.g., `PR #[link]` (blocked on review/merge), or delete this line if all your PRs are merged.]
 ## 4. Known Issues and Limitations
-
-<!-- Summarize the *highest-impact* remaining gaps rather than reproducing the entire GitHub backlog.
-Prioritize issues by their impact on real users, security/correctness, integration, and project goals.
-Link to the GitHub issue for the full reproduction steps and acceptance criteria.
-Include limitations revealed by demonstrations or tests even if an issue is not yet assigned; create/link an issue when appropriate.
-Avoid declaring that every open issue has equal priority.
--->
 
 | Priority | Issue or limitation | Impact on users or project readiness | Tracking link |
 | --- | --- | --- | --- |
@@ -81,54 +59,31 @@ Avoid declaring that every open issue has equal priority.
 
 ## 5. Technical Readiness
 
-<!-- Write this section for students who will take over the repository next semester.
-Do not paste the entire README; link to existing setup and usage instructions, and identify anything missing or inaccurate.
-Record actual verification evidence, not assumptions or test claims copied from old PR descriptions.
-Never include passwords, API keys, or secrets.
--->
-
-### Setup and configuration
-
-- **Setup instructions:** [Link to the README or setup documentation]
-- **Prerequisites:** [Tools, runtime, database, and versions actually verified]
-- **Environment configuration:** [Required/optional services or variables; describe values without including credentials]
-- **Known setup or deployment limitations:** [Examples: unavailable services, local-only behavior, missing deployment configuration]
-
-### Verification and testing
-
-**Version tested:** [Commit SHA, branch, and date]  
-**Environment:** [Operating system / relevant configuration, if known]
-
-| Check performed | Command or method | Observed result | Notes or follow-up |
-| --- | --- | --- | --- |
-| [Application startup] | [Command] | [Pass / Fail / Not run] | [Details] |
-| [Automated tests] | [Exact command] | [Counts and failures, or Not run] | [Link to issue/PR if needed] |
-| [Critical user workflow] | [Manual steps or test reference] | [Pass / Fail / Not run] | [Details] |
-
-### Integration and handoff condition
-
-- **Latest verified working version:** [Commit SHA or branch]
-- **Open PRs needing action:** [Links, what remains, and any conflicts/dependencies]
-- **Known blockers for the next team:** [A few actionable items, or “None identified”]
-- **Engineering Decision Log:** [Link to EDL repository; note pending decisions/entries requiring completion]
+- **Setup & Local Execution:** Standard Django project structure (`meethub/`). Install dependencies from `requirements.txt`, apply migrations via `python manage.py migrate`, and run locally with `python manage.py runserver` (`DEBUG=True` displays detailed Django tracebacks during development).
+- **Testing Status:**
+  - `test_attendance` passes (14 tests), and newly added `accounts.Account`-based tests (such as `test_delete_page.py`) pass.
+  - Legacy test modules (`test_views.py`, `test_forms.py`, `test_models.py`) currently error during test setup because their fixtures still reference Django's default `auth.User` instead of the swapped `accounts.Account` model (`Manager isn't available; 'auth.User' has been swapped for 'accounts.Account'`).
+  - Note that `python manage.py check` does not validate Django template tag closure or template rendering errors.
+- **Configuration & Integration Limitations:**
+  - **No Email/SMTP Service Configured:** Project settings and dependencies lack an integrated email backend, preventing automated registration confirmations, shift reminders, password recovery, or cancellation notices (despite UI copy on `delete.html` stating attendees will be notified).
+  - **Known Post-Delete Flow Dependency:** While the event delete confirmation page renders (`Issue #50`), confirming deletion (`POST`) triggers a separate downstream error tracked in [Issue #51](https://github.com/Community-TOS-Projects/event-volunteer-hub/issues/51).
+  - **Unprotected Production Readiness:** Because event descriptions render unsanitized HTML (`|safe`), user profiles expose PII on sequential URLs, and routes lack server-side RBAC, the application is not yet safe for multi-organization public deployment.
 
 ## 6. Recommended Next Steps
 
-<!-- Recommend approximately 3–5 development priorities in a useful order.
-For each, explain the value, prerequisite work, and whether client clarification is needed.
-Base recommendations on the gap analysis and current technical state—not simply on issue numbers.
-Be clear about the distinction between “recommended by the team” and “approved by the client.”
--->
+1. **Immediate Security & Privacy Hardening (No Schema Dependencies)**
+   - **Sanitize Event Descriptions:** Remove `|safe` from `detail.html` (line 98) and `list_of_events.html` (line 90), and either sanitize TinyMCE HTML on save with `nh3` or `bleach` or replace it with plain text rendered via `|linebreaks`, backed by regression tests blocking `<script>` tags.
+   - **Restrict Profile PII:** Update `profile_detail.html` (lines 27 & 32) and its view permissions so email addresses and dates of birth are visible only to the profile owner and administrators.
+   - **Normalize Email Uniqueness:** Lowercase full email addresses before saving and perform case-insensitive lookups during login and signup.
 
-| Order | Recommended work | Rationale / expected benefit | Prerequisites or dependencies | Related issue(s) |
-| --- | --- | --- | --- | --- |
-| 1 | [Priority] | [Why first?] | [What must happen beforehand?] | [Link] |
-| 2 | [Priority] | [Why next?] | [Dependency] | [Link] |
-| 3 | [Priority] | [Expected benefit] | [Dependency] | [Link] |
-| 4 | [Optional] | [Expected benefit] | [Dependency] | [Link] |
-| 5 | [Optional] | [Expected benefit] | [Dependency] | [Link] |
+2. **Multi-Tenant Architecture & Server-Side Authorization**
+   - **Introduce Organization Scoping (`Issue #28`):** Create an `Organization` model and link users and events via `organization_id` foreign keys so each nonprofit operates in an isolated workspace.
+   - **Enforce Role & Ownership Checks (`Issue #35`):** Once organizational roles (`Administrator`, `Coordinator`, `Volunteer`) are established, add server-side permission decorators/checks on event creation, edit, and delete routes (returning `403 Forbidden` for unauthorized requests).
 
-**Recommended starting point for the next team:** [One short paragraph identifying the first practical steps.]
+3. **Event Lifecycle Filtering & Automated Communications**
+   - **Add Date-Based Filtering & Validation:** Filter `EventList` (`views.py`, lines 27–31) to show upcoming events by default with an optional past-events filter, block registrations in `attend_event` after an event's date, and reject past dates in `EventForm`.
+   - **Integrate SMTP Email Workflows:** Configure an email backend and trigger notifications upon volunteer registration, schedule modifications, shift reminders, and event cancellations.
+
 
 ## 7. Questions for the Client
 
