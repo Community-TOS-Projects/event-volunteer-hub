@@ -80,7 +80,7 @@ class EventModelTest(TestCase):
 
     def test_venue_max_length(self):
         max_length = self.event._meta.get_field('venue').max_length
-        self.assertEqual(max_length, 200)
+        self.assertEqual(max_length, 100)
 
     def test_event_object_name(self):
         self.assertEqual(str(self.event), 'Party Outside')

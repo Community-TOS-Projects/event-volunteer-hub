@@ -1,7 +1,14 @@
 from django.test import TestCase
+from tinymce.widgets import TinyMCE
+
 from django.contrib.auth import get_user_model
 from meethub.events.forms import EventForm
-from meethub.events.models import Event, Category
+from meethub.events.models import (
+    Category,
+    Event,
+    EVENT_NAME_MAX_LENGTH,
+    EVENT_VENUE_MAX_LENGTH,
+)
 
 User = get_user_model()
 
@@ -41,11 +48,24 @@ class EventFormTest(TestCase):
         })
         self.assertFalse(form.is_valid())
 
+<<<<<<< HEAD
     def test_details_limit_is_validated(self):
         form = EventForm(data={
             'name': 'Party Outside',
             'details': 'x' * 1001,
             'venue': 'Mapo Hall',
+=======
+    def test_name_and_venue_limits_match_model_fields(self):
+        name_limit = Event._meta.get_field('name').max_length
+        venue_limit = Event._meta.get_field('venue').max_length
+        self.assertEqual(name_limit, EVENT_NAME_MAX_LENGTH)
+        self.assertEqual(venue_limit, EVENT_VENUE_MAX_LENGTH)
+
+        data = {
+            'name': 'N' * name_limit,
+            'details': 'A test event',
+            'venue': 'V' * venue_limit,
+>>>>>>> b100b9b (added all necessary files for updated field implementations)
             'date': '2018-05-18',
             'start_time': '12:25:00',
             'end_time': '13:25:00',
@@ -78,6 +98,45 @@ class EventFormTest(TestCase):
         self.assertEqual(form.fields['venue'].widget.attrs['maxlength'], '200')
         self.assertEqual(form.fields['details'].widget.attrs['maxlength'], 1000)
         self.assertEqual(form.fields['capacity'].widget.attrs['min'], 1)
+
+    def test_title_limit_applies_to_the_stored_value(self):
+        data = {
+            'name': '<b>' + ('T' * 45) + '</b>',
+            'details': 'Descripción de un evento',
+            'venue': 'Mapo Hall',
+            'date': '2018-05-18',
+            'start_time': '12:25:00',
+            'end_time': '13:25:00',
+            'category': self.category.pk,
+            'capacity': 100,
+        }
+
+        form = EventForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            form.errors['name'],
+            [f'Event title cannot exceed {EVENT_NAME_MAX_LENGTH} characters.'],
+        )
+
+    def test_description_editor_and_non_english_text_remain_supported(self):
+        form = EventForm()
+        self.assertIsInstance(form.fields['details'].widget, TinyMCE)
+
+        data = {
+            'name': 'Community Gathering',
+            'details': '<p>Descripción de un evento</p>',
+            'venue': 'Mapo Hall',
+            'date': '2018-05-18',
+            'start_time': '12:25:00',
+            'end_time': '13:25:00',
+            'category': self.category.pk,
+            'capacity': 100,
+        }
+        form = EventForm(data=data)
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['details'], data['details'])
 
     def test_event_form_date_field_label(self):
         form = EventForm()

@@ -352,6 +352,52 @@ class EventCreateViewTest(TestCase):
         self.assertEqual(created_event.details, 'This party is gonna be banging again')
         self.assertEqual(created_event.capacity, 100)
 
+    def test_create_event_accepts_title_at_character_limit(self):
+        self.client.login(email=self.user.email, password='12345')
+        title = 'T' * Event._meta.get_field('name').max_length
+        response = self.client.post(
+            reverse('events:event-create'),
+            data={
+                'name': title,
+                'details': 'A test event',
+                'venue': 'Mapo Hall',
+                'date': '2018-05-18',
+                'start_time': '12:25:00',
+                'end_time': '13:25:00',
+                'category': self.category.pk,
+                'capacity': 100,
+            },
+        )
+
+        created_event = Event.objects.get(name=title)
+        self.assertRedirects(response, created_event.get_absolute_url())
+        self.assertEqual(created_event.creator, self.user)
+
+    def test_create_event_rejects_title_above_limit_with_clear_error(self):
+        self.client.login(email=self.user.email, password='12345')
+        original_count = Event.objects.count()
+        title_limit = Event._meta.get_field('name').max_length
+        response = self.client.post(
+            reverse('events:event-create'),
+            data={
+                'name': 'T' * (title_limit + 1),
+                'details': 'A test event',
+                'venue': 'Mapo Hall',
+                'date': '2018-05-18',
+                'start_time': '12:25:00',
+                'end_time': '13:25:00',
+                'category': self.category.pk,
+                'capacity': 100,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'Event title cannot exceed {title_limit} characters.',
+        )
+        self.assertEqual(Event.objects.count(), original_count)
+
     def test_create_event_page_displays_required_capacity_field(self):
         self.client.login(email=self.user.email, password='12345')
         response = self.client.get(reverse('events:event-create'))
@@ -476,6 +522,54 @@ class EventUpdateViewTest(TestCase):
         new_response = self.client.get(self.event.get_absolute_url())
         self.assertEqual(new_response.status_code, 200)
         self.assertEqual(Event.objects.last().details, 'This party is gonna be banging again')
+
+    def test_update_event_accepts_title_at_character_limit(self):
+        self.client.login(email=self.user.email, password='12345')
+        title = 'T' * Event._meta.get_field('name').max_length
+        response = self.client.post(
+            reverse('events:event-update', kwargs={'pk': self.event.pk}),
+            data={
+                'name': title,
+                'details': 'Updated event details',
+                'venue': 'Mapo Hall',
+                'date': '2018-05-18',
+                'start_time': '12:25:00',
+                'end_time': '13:25:00',
+                'category': self.category.pk,
+                'capacity': 100,
+            },
+        )
+
+        self.assertRedirects(response, self.event.get_absolute_url())
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.name, title)
+        self.assertEqual(self.event.creator, self.user)
+
+    def test_update_event_rejects_title_above_limit_with_clear_error(self):
+        self.client.login(email=self.user.email, password='12345')
+        title_limit = Event._meta.get_field('name').max_length
+        response = self.client.post(
+            reverse('events:event-update', kwargs={'pk': self.event.pk}),
+            data={
+                'name': 'T' * (title_limit + 1),
+                'details': 'Updated event details',
+                'venue': 'Mapo Hall',
+                'date': '2018-05-18',
+                'start_time': '12:25:00',
+                'end_time': '13:25:00',
+                'category': self.category.pk,
+                'capacity': 100,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'Event title cannot exceed {title_limit} characters.',
+        )
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.name, 'Party Outside')
+        self.assertEqual(self.event.creator, self.user)
 
     def test_update_rejects_end_time_not_after_start_time(self):
         self.client.login(email=self.user.email, password='12345')
