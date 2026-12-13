@@ -63,6 +63,31 @@ class EventFormTest(TestCase):
             'end_time': '13:25:00',
             'category': self.category.pk,
             'capacity': 100,
+        }
+
+        self.assertTrue(EventForm(data=data).is_valid())
+
+        data['name'] += 'N'
+        name_form = EventForm(data=data)
+        self.assertFalse(name_form.is_valid())
+        self.assertIn('name', name_form.errors)
+
+        data['name'] = 'N' * name_limit
+        data['venue'] += 'V'
+        venue_form = EventForm(data=data)
+        self.assertFalse(venue_form.is_valid())
+        self.assertIn('venue', venue_form.errors)
+
+    def test_details_limit_is_validated(self):
+        form = EventForm(data={
+            'name': 'Party Outside',
+            'details': 'x' * 1001,
+            'venue': 'Mapo Hall',
+            'date': '2018-05-18',
+            'start_time': '12:25:00',
+            'end_time': '13:25:00',
+            'category': self.category.pk,
+            'capacity': 100,
         })
 
         self.assertFalse(form.is_valid())
