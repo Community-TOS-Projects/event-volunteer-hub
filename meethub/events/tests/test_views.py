@@ -227,7 +227,7 @@ class EventDetailViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNotNone(response.context['attending'])
         self.assertContains(response, self.attendee.get_fullname())
- 
+
     def test_list_of_comments_for_a_detail_event(self):
         self.client.login(email=self.user.email, password='12345')
         response = self.client.get(reverse('events:event-detail', kwargs={'pk': self.event.pk}))
@@ -497,9 +497,8 @@ class EventUpdateViewTest(TestCase):
         self.assertContains(response, 'name="name"')
         self.assertContains(response, 'maxlength="50"')
         self.assertContains(response, 'name="venue"')
-        self.assertContains(response, 'maxlength="200"')
+        self.assertContains(response, 'maxlength="100"')
         self.assertContains(response, 'name="details"')
-        self.assertContains(response, 'maxlength="1000"')
         self.assertContains(response, 'name="date"', html=False)
         self.assertContains(response, 'name="start_time"', html=False)
         self.assertContains(response, 'name="end_time"', html=False)

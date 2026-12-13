@@ -48,13 +48,21 @@ class EventFormTest(TestCase):
         })
         self.assertFalse(form.is_valid())
 
-<<<<<<< HEAD
     def test_details_limit_is_validated(self):
         form = EventForm(data={
             'name': 'Party Outside',
             'details': 'x' * 1001,
             'venue': 'Mapo Hall',
-=======
+            'date': '2018-05-18',
+            'start_time': '12:25:00',
+            'end_time': '13:25:00',
+            'category': self.category.pk,
+            'capacity': 100,
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('details', form.errors)
+
     def test_name_and_venue_limits_match_model_fields(self):
         name_limit = Event._meta.get_field('name').max_length
         venue_limit = Event._meta.get_field('venue').max_length
@@ -65,16 +73,26 @@ class EventFormTest(TestCase):
             'name': 'N' * name_limit,
             'details': 'A test event',
             'venue': 'V' * venue_limit,
->>>>>>> b100b9b (added all necessary files for updated field implementations)
             'date': '2018-05-18',
             'start_time': '12:25:00',
             'end_time': '13:25:00',
             'category': self.category.pk,
             'capacity': 100,
-        })
+        }
 
-        self.assertFalse(form.is_valid())
-        self.assertIn('details', form.errors)
+        self.assertTrue(EventForm(data=data).is_valid())
+
+        data['name'] += 'N'
+        name_form = EventForm(data=data)
+        self.assertFalse(name_form.is_valid())
+        self.assertIn('name', name_form.errors)
+
+        data['name'] = 'N' * name_limit
+        data['venue'] += 'V'
+        venue_form = EventForm(data=data)
+        self.assertFalse(venue_form.is_valid())
+        self.assertIn('venue', venue_form.errors)
+
 
     def test_capacity_must_be_at_least_one_when_provided(self):
         form = EventForm(data={
@@ -94,9 +112,9 @@ class EventFormTest(TestCase):
     def test_event_form_exposes_field_limits(self):
         form = EventForm()
 
-        self.assertEqual(form.fields['name'].widget.attrs['maxlength'], '50')
-        self.assertEqual(form.fields['venue'].widget.attrs['maxlength'], '200')
-        self.assertEqual(form.fields['details'].widget.attrs['maxlength'], 1000)
+        self.assertEqual(form.fields['name'].widget.attrs['maxlength'], EVENT_NAME_MAX_LENGTH)
+        self.assertEqual(form.fields['venue'].widget.attrs['maxlength'], EVENT_VENUE_MAX_LENGTH)
+        self.assertIsInstance(form.fields['details'].widget, TinyMCE)
         self.assertEqual(form.fields['capacity'].widget.attrs['min'], 1)
 
     def test_title_limit_applies_to_the_stored_value(self):
