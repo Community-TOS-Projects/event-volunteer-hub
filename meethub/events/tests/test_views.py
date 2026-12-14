@@ -36,7 +36,7 @@ class EventListViewTest(TestCase):
                 date='2018-05-18',
                 start_time='12:25:00',
                 end_time='13:25:00',
-                category=category,
+                category=self.category,
                 creator=self.user,
                 capacity=100,
             )
@@ -78,6 +78,73 @@ class EventListViewTest(TestCase):
         self.assertTrue('is_paginated' in resp.context)
         self.assertTrue(resp.context['is_paginated'] == True)
         self.assertTrue(len(resp.context['events']) == 5)
+
+    def test_search_filters_events_by_name(self):
+        Event.objects.create(
+            name='Community Cleanup',
+            details='Help clean the neighborhood',
+            venue='Central Park',
+            date='2018-06-01',
+            start_time='12:25:00',
+            end_time='13:25:00',
+            category=self.category,
+            creator=self.user,
+            capacity=100,
+        )
+        self.client.login(username='iyanu@gmail.com', password='12345')
+
+        response = self.client.get(reverse('events:event-list'), {'search': 'cleanup'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['events']), [
+            Event.objects.get(name='Community Cleanup'),
+        ])
+
+    def test_category_date_and_venue_filters_can_be_combined(self):
+        category = Category.objects.create(name='Arts', description='Arts events')
+        matching_event = Event.objects.create(
+            name='Community Cleanup',
+            details='Help clean the neighborhood',
+            venue='Central Park',
+            date='2018-06-01',
+            start_time='12:25:00',
+            end_time='13:25:00',
+            category=category,
+            creator=self.user,
+            capacity=100,
+        )
+        self.client.login(username='iyanu@gmail.com', password='12345')
+
+        response = self.client.get(reverse('events:event-list'), {
+            'category': category.pk,
+            'date': '2018-06-01',
+            'venue': 'central',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['events']), [matching_event])
+
+    def test_pagination_preserves_active_filters(self):
+        self.client.login(username='iyanu@gmail.com', password='12345')
+
+        response = self.client.get(reverse('events:event-list'), {
+            'search': 'Party',
+            'page': 2,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['events']), 5)
+        self.assertEqual(response.context['pagination_querystring'], 'search=Party')
+        self.assertContains(response, 'search=Party')
+        self.assertContains(response, 'page=1')
+
+    def test_invalid_date_filter_displays_validation_error(self):
+        self.client.login(username='iyanu@gmail.com', password='12345')
+
+        response = self.client.get(reverse('events:event-list'), {'date': 'not-a-date'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Please correct the invalid filter values.')
 
     def test_hide_completed_filters_events_by_date_and_end_time(self):
         now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
@@ -121,6 +188,41 @@ class EventListViewTest(TestCase):
             {upcoming_today, upcoming_tomorrow},
         )
         self.assertNotIn(completed_today, response.context['events'])
+
+    def test_search_form_preserves_hide_completed_filter(self):
+        now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
+        category = Category.objects.get(name='Technology')
+        event_data = {
+            'details': 'A test event',
+            'venue': 'Mapo Hall',
+            'category': category,
+            'creator': self.user,
+            'capacity': 100,
+            'start_time': time(9, 0),
+        }
+        completed_event = Event.objects.create(
+            name='Community status event',
+            date=now.date(),
+            end_time=time(11, 0),
+            **event_data,
+        )
+        upcoming_event = Event.objects.create(
+            name='Community status event',
+            date=now.date(),
+            end_time=time(13, 0),
+            **event_data,
+        )
+
+        self.client.login(username=self.user.email, password='12345')
+        with patch('meethub.events.views.timezone.localtime', return_value=now):
+            response = self.client.get(
+                reverse('events:event-list'),
+                {'hide_completed': '1', 'search': 'Community'},
+            )
+
+        self.assertContains(response, '<input type="hidden" name="hide_completed" value="1">')
+        self.assertEqual(list(response.context['events']), [upcoming_event])
+        self.assertNotIn(completed_event, response.context['events'])
 
     def test_hide_completed_control_and_pagination_preserve_filter(self):
         now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
@@ -227,7 +329,7 @@ class EventDetailViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNotNone(response.context['attending'])
         self.assertContains(response, self.attendee.get_fullname())
-
+ 
     def test_list_of_comments_for_a_detail_event(self):
         self.client.login(email=self.user.email, password='12345')
         response = self.client.get(reverse('events:event-detail', kwargs={'pk': self.event.pk}))
