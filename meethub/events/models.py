@@ -13,6 +13,9 @@ from meethub.accounts.models import Account
 
 # Create your models here.
 
+EVENT_NAME_MAX_LENGTH = 50
+EVENT_VENUE_MAX_LENGTH = 200
+
 
 class Category(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -31,9 +34,9 @@ class Event(models.Model):
         DIRECT = 'direct', 'Direct'
         APPROVAL = 'approval', 'Approval required'
 
-    name = models.CharField(max_length=50)
+    name = models.CharField(max_length=EVENT_NAME_MAX_LENGTH)
     details = tinymce_models.HTMLField()
-    venue = models.CharField(max_length=200)
+    venue = models.CharField(max_length=EVENT_VENUE_MAX_LENGTH)
     date = models.DateField(help_text='Please use the following format: <em>YYYY-MM-DD</em>.')
     start_time = models.TimeField(help_text='Please use the following format: <em>HH:MM:SS<em>')
     end_time = models.TimeField(help_text='Please use the following format: <em>HH:MM:SS<em>')
