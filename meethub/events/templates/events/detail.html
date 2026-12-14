@@ -14,7 +14,7 @@
             <div class="card glass-card">
                 <div class="card-body p-4">
                     <div class="row align-items-center">
-                        <div class="col-md-8">
+                        <div class="col-md-8 event-detail-main">
                             <div class="d-flex align-items-center mb-3">
                                 <div class="mr-3">
                                     <i class="fas fa-calendar-alt text-primary" style="font-size: 2rem;"></i>
@@ -27,7 +27,7 @@
                                 </div>
                             </div>
                             
-                            <h1 class="display-4 font-weight-bold text-dark mb-3">{{ event.name }}</h1>
+                            <h1 class="display-4 event-title font-weight-bold text-dark mb-3">{{ event.name }}</h1>
                             
                             <div class="row">
                                 <div class="col-md-6 mb-2">
@@ -241,4 +241,5 @@
         </div>
     </div>
 </div>
+
 {% endblock %}
