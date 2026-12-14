@@ -6,7 +6,14 @@ from django.utils import timezone
 
 from meethub.accounts.models import Account
 from meethub.events.factories import EventFactory
-from meethub.events.models import Attendance, Event, Category, Organization, Shift
+from meethub.events.models import (
+    Attendance,
+    Category,
+    Event,
+    EVENT_VENUE_MAX_LENGTH,
+    Organization,
+    Shift,
+)
 
 
 class EventModelTest(TestCase):
@@ -80,7 +87,7 @@ class EventModelTest(TestCase):
 
     def test_venue_max_length(self):
         max_length = self.event._meta.get_field('venue').max_length
-        self.assertEqual(max_length, 100)
+        self.assertEqual(max_length, EVENT_VENUE_MAX_LENGTH)
 
     def test_event_object_name(self):
         self.assertEqual(str(self.event), 'Party Outside')

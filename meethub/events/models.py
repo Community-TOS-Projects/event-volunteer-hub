@@ -14,7 +14,7 @@ from meethub.accounts.models import Account
 # Create your models here.
 
 EVENT_NAME_MAX_LENGTH = 50
-EVENT_VENUE_MAX_LENGTH = 100
+EVENT_VENUE_MAX_LENGTH = 200
 
 
 class Category(models.Model):
