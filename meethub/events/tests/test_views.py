@@ -188,6 +188,41 @@ class EventListViewTest(TestCase):
         )
         self.assertNotIn(completed_today, response.context['events'])
 
+    def test_search_form_preserves_hide_completed_filter(self):
+        now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
+        category = Category.objects.get(name='Technology')
+        event_data = {
+            'details': 'A test event',
+            'venue': 'Mapo Hall',
+            'category': category,
+            'creator': self.user,
+            'capacity': 100,
+            'start_time': time(9, 0),
+        }
+        completed_event = Event.objects.create(
+            name='Community status event',
+            date=now.date(),
+            end_time=time(11, 0),
+            **event_data,
+        )
+        upcoming_event = Event.objects.create(
+            name='Community status event',
+            date=now.date(),
+            end_time=time(13, 0),
+            **event_data,
+        )
+
+        self.client.login(username=self.user.email, password='12345')
+        with patch('meethub.events.views.timezone.localtime', return_value=now):
+            response = self.client.get(
+                reverse('events:event-list'),
+                {'hide_completed': '1', 'search': 'Community'},
+            )
+
+        self.assertContains(response, '<input type="hidden" name="hide_completed" value="1">')
+        self.assertEqual(list(response.context['events']), [upcoming_event])
+        self.assertNotIn(completed_event, response.context['events'])
+
     def test_hide_completed_control_and_pagination_preserve_filter(self):
         now = timezone.make_aware(datetime(2026, 12, 7, 12, 0))
         category = Category.objects.get(name='Technology')
