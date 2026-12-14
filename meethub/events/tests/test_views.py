@@ -9,7 +9,7 @@ from django.utils import timezone
 from meethub.comments.models import Comment
 from meethub.comments.forms import CommentForm
 
-from meethub.events.models import Event, Category
+from meethub.events.models import Category, Event, EVENT_VENUE_MAX_LENGTH
 
 User = get_user_model()
 
@@ -497,7 +497,7 @@ class EventUpdateViewTest(TestCase):
         self.assertContains(response, 'name="name"')
         self.assertContains(response, 'maxlength="50"')
         self.assertContains(response, 'name="venue"')
-        self.assertContains(response, 'maxlength="100"')
+        self.assertContains(response, f'maxlength="{EVENT_VENUE_MAX_LENGTH}"')
         self.assertContains(response, 'name="details"')
         self.assertContains(response, 'name="date"', html=False)
         self.assertContains(response, 'name="start_time"', html=False)
