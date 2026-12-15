@@ -25,7 +25,7 @@ class EventListViewTest(TestCase):
         )
         self.user.save()
 
-        category = Category.objects.create(name='Technology', description='This is the future')
+        self.category = Category.objects.create(name='Technology', description='This is the future')
 
         number_of_events = 15
         for event_num in range(number_of_events):
